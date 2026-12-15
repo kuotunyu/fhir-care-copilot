@@ -43,3 +43,4 @@
   （secret 只從環境變數來是硬規則），但手動跑的腳本需要 API key，所以由腳本這一層顯式載入。
   這條界線要守住：載入發生在 `scripts/`，不在 `src/`
 - `git-hooks/`（M0）— repo 內建 git hooks（`just hooks` 啟用，勿用 `pre-commit install`）
+- `audit_fields_v2.py` — 用指定版本的 Synthea ZIP 離線核對歷史欄位分數與身高、體重，詳見 [評測說明](../docs/EVAL.md)。
