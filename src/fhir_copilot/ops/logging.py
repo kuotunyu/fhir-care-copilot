@@ -107,8 +107,8 @@ class JsonFormatter(logging.Formatter):
 def configure_logging(level: str | None = None) -> None:
     """設定 root logger。可重複呼叫(每個 ``create_app()`` 都會呼叫一次)。
 
-    刻意接管 uvicorn 的 logger:否則 access log 會是純文字,同一個服務吐兩種
-    格式的日誌,收集端要寫兩套解析。
+    刻意接管 uvicorn 的 logger:否則它的日誌會是純文字,同一個服務吐兩種
+    格式的日誌,收集端要寫兩套解析。access log 則直接關掉(理由見下方)。
     """
     resolved = (level or os.environ.get(LOG_LEVEL_ENV) or "INFO").upper()
     handler = logging.StreamHandler(sys.stdout)
@@ -120,10 +120,16 @@ def configure_logging(level: str | None = None) -> None:
     root.addHandler(handler)
     root.setLevel(resolved)
 
-    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+    for name in ("uvicorn", "uvicorn.error"):
         uvicorn_logger = logging.getLogger(name)
         uvicorn_logger.handlers.clear()
         uvicorn_logger.propagate = True
+
+    # access log 記的是原始路徑(含 patient_id)與來源 IP,兩者都不該進日誌。
+    # method、route 樣板、狀態碼與耗時已經由 ObservabilityMiddleware 記了。
+    access_logger = logging.getLogger("uvicorn.access")
+    access_logger.handlers.clear()
+    access_logger.propagate = False
 
     # 第三方函式庫預設只讓 WARNING 以上通過(理由見 _NOISY_THIRD_PARTY_LOGGERS)。
     # 除錯時可用 FHIR_COPILOT_THIRD_PARTY_LOG_LEVEL=DEBUG 打開,但那是**明確的

@@ -12,9 +12,9 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from fhir_copilot.ops.audit.signing import sign_draft, verify_draft
 from fhir_copilot.ops.audit.sinks import AuditSink
@@ -22,6 +22,9 @@ from fhir_copilot.store.base import FHIRStore, UnknownPatientError
 from fhir_copilot.tools.base import ToolErrorCode
 
 DEFAULT_AUDIT_LOG_PATH = Path("audit_log") / "care_notes.jsonl"
+
+# 單筆記錄的長度上限。稽核檔只增不減,沒有上限的話,一位匿名訪客用幾筆超長記錄就能把它灌爆。
+NoteText = Annotated[str, Field(max_length=2000)]
 
 
 class DraftSignatureError(ValueError):
@@ -32,7 +35,7 @@ class ProposeCareNoteInput(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     patient_id: str
-    note_text: str
+    note_text: NoteText
 
 
 class CareNoteDraft(BaseModel):
@@ -46,7 +49,7 @@ class CareNoteDraft(BaseModel):
     model_config = ConfigDict(strict=True)
 
     patient_id: str
-    note_text: str
+    note_text: NoteText
     proposed_at: str
     signature: str
 

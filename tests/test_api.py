@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from fhir_copilot.api import dependencies
 from fhir_copilot.api.app import create_app
+from fhir_copilot.ops.audit.signing import sign_draft
 from tests.conftest import AMY_ID, FIXTURES_DIR, clear_ops_env
 
 
@@ -109,6 +110,33 @@ def test_propose_care_note_unknown_patient_returns_404(client: TestClient) -> No
         "/api/care-notes/propose", json={"patient_id": "no-such", "note_text": "x"}
     )
     assert response.status_code == 404
+
+
+def test_care_note_over_2000_characters_returns_422(client: TestClient, tmp_path: Path) -> None:
+    """公開 demo 不用登入,每次確認又會重讀整份稽核檔——長度沒有上限的話,
+    一位訪客就能把記憶體或磁碟用完。"""
+    propose_response = client.post(
+        "/api/care-notes/propose", json={"patient_id": AMY_ID, "note_text": "記" * 2000}
+    )
+    assert propose_response.status_code == 200  # 剛好 2,000 字可以
+
+    too_long = "記" * 2001
+    propose_response = client.post(
+        "/api/care-notes/propose", json={"patient_id": AMY_ID, "note_text": too_long}
+    )
+    assert propose_response.status_code == 422
+
+    # 簽章是有效的,所以擋下它的只可能是長度
+    proposed_at = "2026-01-01T00:00:00+00:00"
+    draft = {
+        "patient_id": AMY_ID,
+        "note_text": too_long,
+        "proposed_at": proposed_at,
+        "signature": sign_draft(patient_id=AMY_ID, note_text=too_long, proposed_at=proposed_at),
+    }
+    confirm_response = client.post("/api/care-notes/confirm", json={"draft": draft})
+    assert confirm_response.status_code == 422
+    assert not (tmp_path / "care_notes.jsonl").exists()
 
 
 def test_list_providers_returns_configured_model_ids(client: TestClient) -> None:

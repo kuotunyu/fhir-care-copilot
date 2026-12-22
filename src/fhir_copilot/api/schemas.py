@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from fhir_copilot.care_notes import CareNoteDraft
+from fhir_copilot.care_notes import CareNoteDraft, NoteText
 from fhir_copilot.store.base import PatientSummary
 from fhir_copilot.tools import (
     CarePlanSummary,
@@ -69,7 +69,7 @@ class ProposeCareNoteRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     patient_id: str
-    note_text: str
+    note_text: NoteText
 
 
 class ConfirmCareNoteRequest(BaseModel):

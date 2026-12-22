@@ -3,6 +3,9 @@
 import json
 from pathlib import Path
 
+import pytest
+from pydantic import ValidationError
+
 from fhir_copilot.care_notes import (
     ProposeCareNoteInput,
     confirm_and_log,
@@ -35,6 +38,11 @@ def test_propose_unknown_patient_returns_structured_error(
     assert result.ok is False
     assert result.error == ToolErrorCode.PATIENT_NOT_FOUND
     assert result.draft is None
+
+
+def test_propose_input_rejects_note_over_2000_characters() -> None:
+    with pytest.raises(ValidationError):
+        ProposeCareNoteInput(patient_id=AMY_ID, note_text="記" * 2001)
 
 
 def test_confirm_and_log_appends_jsonl(store: LocalBundleFHIRStore, tmp_path: Path) -> None:

@@ -1,8 +1,10 @@
 services:
   app:
     build: .
+    # 埠都只綁本機:服務預設不檢查金鑰、資料庫用公開的預設密碼,
+    # 不該讓同一個網路的人連得到。
     ports:
-      - "8000:7860"
+      - "127.0.0.1:8000:7860"
     environment:
       # 沒有 .env 或沒填金鑰也能跑——provider 會自動退回 mock demo mode
       # (見 src/fhir_copilot/api/dependencies.py:resolve_provider_name)
@@ -29,14 +31,14 @@ services:
   # **不會進 production image**(它是獨立容器,Dockerfile 完全不知道它存在)。
   #
   #   docker compose --profile db up -d postgres
-  #   DATABASE_URL=postgresql://copilot:copilot@localhost:5432/copilot docker compose up
+  #   DATABASE_URL=postgresql://copilot:copilot@postgres:5432/copilot docker compose up
   #
   # 沒有它服務照樣跑,稽核軌跡退回 JSONL 檔案模式——這是刻意保留的降級路徑。
   postgres:
     profiles: ["db"]
     image: postgres:17-alpine
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: copilot
       POSTGRES_PASSWORD: copilot
@@ -51,7 +53,7 @@ services:
     profiles: ["dev"]
     image: jaegertracing/all-in-one:1.62.0
     ports:
-      - "16686:16686" # Jaeger UI
-      - "4318:4318" # OTLP over HTTP(應用程式送 trace 進來的入口)
+      - "127.0.0.1:16686:16686" # Jaeger UI
+      - "127.0.0.1:4318:4318" # OTLP over HTTP(應用程式送 trace 進來的入口)
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
