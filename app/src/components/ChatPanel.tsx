@@ -73,7 +73,7 @@ export function ChatPanel({ patientId, patientName }: Props) {
           個案問答
         </h2>
         <p className="chart-panel__subline">
-          只根據 {patientName} 的病歷資料回答,查無資料時會明確拒答,不會臆測
+          只根據 {patientName} 的病歷資料回答,查無記錄時會如實說明,不會臆測
         </p>
       </header>
 
@@ -170,11 +170,11 @@ export function ChatPanel({ patientId, patientName }: Props) {
         <ul className="chat-trust-list">
           <li>
             <span className="chat-trust-list__icon chat-trust-list__icon--yes">✓</span>
-            每個回答都附可查證的病歷證據(FHIR 資源與欄位)
+            查到資料時附上可查證的病歷證據(FHIR 資源與欄位)
           </li>
           <li>
             <span className="chat-trust-list__icon chat-trust-list__icon--yes">✓</span>
-            資料不足時會明確拒答,不會臆測或編造
+            只回答查得到的病歷內容,不會臆測或編造
           </li>
           <li>
             <span className="chat-trust-list__icon chat-trust-list__icon--no">✕</span>
