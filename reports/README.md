@@ -44,4 +44,4 @@
   不含病患姓名、問題內容或完整 `patient_id`(`tests/test_pii_redaction.py` 會實際 grep 驗證)
 
 跑法見各 script 的 docstring,或 [`docs/EVAL.md`](../docs/EVAL.md)
-(題目怎麼產生、六項指標怎麼算、哪些判準不可靠)。
+(題目怎麼產生、八項指標怎麼算、哪些判準不可靠)。

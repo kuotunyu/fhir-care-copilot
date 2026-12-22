@@ -76,7 +76,7 @@ export function StatusBar({ health, onApiKeyChange }: Props) {
               </p>
               <p className="status-panel__detail">
                 {health.demo_mode
-                  ? '尚未連接真實 AI,以下所有回答都是預先設定的模擬資料,僅供介面展示'
+                  ? '尚未連接真實 AI,回答由固定規則選擇工具、查詢合成病歷後組成,僅供功能展示'
                   : `目前使用 ${health.provider} · ${health.model_id}`}
               </p>
               {!health.demo_mode && health.budget_limit_usd > 0 && (

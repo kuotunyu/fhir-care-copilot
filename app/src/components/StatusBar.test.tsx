@@ -38,11 +38,11 @@ describe('StatusBar 的降級揭露', () => {
     expect(screen.getByText(/gemini-3\.1-flash-lite/)).toBeTruthy()
   })
 
-  it('demo 模式明說回答是模擬的,不能只是不提', () => {
+  it('demo 模式明說沒接真實 AI、回答由固定規則組成,不能只是不提', () => {
     render(<StatusBar health={health({ demo_mode: true })} onApiKeyChange={vi.fn()} />)
 
     expect(screen.getByText('示範模式')).toBeTruthy()
-    expect(screen.getByText(/預先設定的模擬資料/)).toBeTruthy()
+    expect(screen.getByText(/固定規則選擇工具、查詢合成病歷/)).toBeTruthy()
   })
 
   it('兩種模式的文案互斥——不會同時出現', () => {

@@ -104,7 +104,7 @@ def build_markdown(runs: list[dict]) -> str:  # type: ignore[type-arg]
         " evidence;answer-without-evidence 只量可觀察到的空 evidence 回答,不是完整"
         " unsupported-claim detection。",
         "- **Field exact match 偏低不等於答錯**:模型常把英文藥名/診斷翻譯成中文或改寫"
-        "格式(如把 `Prediabetes` 寫成 `糖尿病前期 (Prediabetes)`)——那正是本專案"
+        "格式(如把 `Anemia (disorder)` 寫成 `貧血 (Anemia)`)——那正是本專案"
         "「正體中文 UI」想要的行為,但比對用的是嚴格子字串,接受不了改寫。這個指標"
         "**低估**該次 strict-string 分數。具體有哪些改寫,"
         "看下方逐字稿自行判斷。",
