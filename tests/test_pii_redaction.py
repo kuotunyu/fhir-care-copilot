@@ -15,12 +15,14 @@ fixture 病患是 ``Amy002 Fixture001``(id ``a1000000-...``),值取自
 import hashlib
 import json
 import logging
+import logging.config
 from collections.abc import Iterator
 from io import StringIO
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from uvicorn.config import LOGGING_CONFIG
 
 from fhir_copilot.api import dependencies
 from fhir_copilot.api.app import create_app
@@ -134,6 +136,38 @@ class TestNothingSensitiveLeaks:
         """
         assert "/api/patients/{patient_id}/summary" in capture.everything
         assert f"/api/patients/{AMY_ID}" not in capture.everything
+
+    def test_uvicorn_access_log_is_silenced(self) -> None:
+        """TestClient 不經過 uvicorn,上面的 grep 斷言看不到它的 access log,所以另外驗。
+
+        順序與 ``uvicorn fhir_copilot.api.app:app`` 相同:uvicorn 先設好自己的
+        logger,app 才載入。access log 記的是原始路徑與來源 IP,兩者都不准輸出。
+        """
+        logging.config.dictConfig(LOGGING_CONFIG)
+        create_app()
+        stream = StringIO()
+        handler = logging.StreamHandler(stream)
+        handler.setFormatter(JsonFormatter())
+        root = logging.getLogger()
+        root.addHandler(handler)
+        access_logger = logging.getLogger("uvicorn.access")
+        try:
+            logging.getLogger("uvicorn.error").info("對照組")
+            access_logger.info(
+                '%s - "%s %s HTTP/%s" %d',
+                "203.0.113.9:51234",
+                "GET",
+                f"/api/patients/{AMY_ID}/summary",
+                "1.1",
+                200,
+            )
+        finally:
+            root.removeHandler(handler)
+
+        assert "對照組" in stream.getvalue()  # 只關 access log,uvicorn 其他日誌照常輸出
+        assert AMY_ID not in stream.getvalue()
+        assert "203.0.113.9" not in stream.getvalue()
+        assert not access_logger.hasHandlers()  # 也沒有留下 uvicorn 自己的 handler
 
 
 class TestUsefulThingsStillGetLogged:

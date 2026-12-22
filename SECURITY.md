@@ -45,6 +45,8 @@ Hash chain 提供 tamper evidence，不是不可刪除保證，也不能阻止�
 - Question、note text、model-controlled text 與 provider exception message 不記原文。
 - 外部 `X-Request-ID` 只有符合 `[A-Za-z0-9._-]{1,64}` 才沿用，其他值在進入
   response header、log、trace 或 audit 前由 server 重建。
+- Uvicorn 的 access log 會記下原始路徑（含 `patient_id`）與來源 IP，因此停用；改由應用程式的
+  middleware 記錄 method、route 樣板、狀態碼與耗時。
 - 第三方 SDK logger 預設為 WARNING；提高其 log level 可能輸出未經本專案審查的內容。
 
 這些控制只支援 synthetic demo 邊界，不構成醫療、隱私或法規認證。
