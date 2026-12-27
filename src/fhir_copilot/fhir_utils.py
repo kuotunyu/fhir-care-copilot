@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+import re
+from collections.abc import Iterable
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -17,8 +19,7 @@ if TYPE_CHECKING:
     # import annotations`,所以標註是字串、執行期不需要這個名字。
     from fhir_copilot.store.base import JsonDict
 
-# 缺值/無法解析時的排序墊底值(必須是 timezone-aware,才能跟真實 FHIR dateTime 比較)
-_MISSING_DATETIME_SORT_KEY = datetime.min.replace(tzinfo=UTC)
+_MISSING_DATETIME_SORT_KEY = (0, 0, 0, -1)
 
 
 def patient_display_name(patient: JsonDict) -> str:
@@ -61,17 +62,48 @@ def coding_system_code(codeable_concept: JsonDict | None) -> tuple[str | None, s
     return (str(system) if system else None), (str(code) if code else None)
 
 
-def datetime_sort_key(value: str | None) -> datetime:
-    """把 FHIR dateTime 字串轉成可比較的 datetime,供「依時間排序」使用。
+_DATE_TIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]+)?(?P<zone>Z|[+-](?:(?:0[0-9]|1[0-3]):[0-5][0-9]|14:00))?"
+)
 
-    直接比字串在混用不同 UTC 位移時會排錯——已在真實 Synthea 資料驗證此假設
-    會被打破(同一病患跨年份的 Observation/CarePlan 時間戳記混用 -04:00/-05:00,
-    M2 審查發現字串排序在此情況下順序會與實際時間相反)。缺值或無法解析一律
-    回傳墊底值,不炸、且排序時自然落到最前或最後(視 reverse 而定)。
-    """
-    if not value:
+
+def date_text(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def ordering_note(values: Iterable[object]) -> str | None:
+    """Check before truncation so even omitted imprecise dates trigger disclosure."""
+    for value in values:
+        match = _DATE_TIME.fullmatch(value) if isinstance(value, str) else None
+        if not match or not match["zone"] or datetime_sort_key(value) == _MISSING_DATETIME_SORT_KEY:
+            return (
+                "有時區的時間依 UTC 排序,無時區者依原日曆與鐘面時間排列。"
+                "升冪時年、月、日排在同區間較精確資料之前,缺漏或無效值排最前,降冪反向。"
+                "精度或時區不足時,顯示順序及筆數截取無法保證實際先後。"
+            )
+    return None
+
+
+def datetime_sort_key(value: object) -> tuple[int, int, int, int]:
+    """Use zero for absent month/day and -1 for unknown time, distinct from midnight."""
+    if not isinstance(value, str) or not value:
         return _MISSING_DATETIME_SORT_KEY
     try:
-        return datetime.fromisoformat(value)
-    except ValueError:
+        if len(value) == 4 and value.isascii() and value.isdigit():
+            return date(int(value), 1, 1).year, 0, 0, -1
+        if len(value) == 7 and value[4] == "-":
+            month = date.fromisoformat(value + "-01")
+            return month.year, month.month, 0, -1
+        if len(value) == 10 and value[4] == value[7] == "-":
+            day = date.fromisoformat(value)
+            return day.year, day.month, day.day, -1
+        if not _DATE_TIME.fullmatch(value):
+            return _MISSING_DATETIME_SORT_KEY
+        stamp = datetime.fromisoformat(value)
+        if stamp.tzinfo is not None:
+            stamp = stamp.astimezone(UTC)
+        seconds = (stamp.hour * 60 + stamp.minute) * 60 + stamp.second
+        return stamp.year, stamp.month, stamp.day, seconds * 1_000_000 + stamp.microsecond
+    except (ValueError, OverflowError):
         return _MISSING_DATETIME_SORT_KEY

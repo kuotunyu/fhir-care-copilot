@@ -19,7 +19,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from fhir_copilot.fhir_utils import coding_text, datetime_sort_key
+from fhir_copilot.fhir_utils import coding_text, date_text, datetime_sort_key, ordering_note
 from fhir_copilot.store.base import FHIRStore, JsonDict, UnknownPatientError
 from fhir_copilot.tools.base import Evidence, ToolErrorCode, resource_evidence
 
@@ -47,6 +47,7 @@ class GetRecentObservationsResult(BaseModel):
     ok: bool
     error: Literal[ToolErrorCode.PATIENT_NOT_FOUND] | None = None
     observations: list[ObservationSummary] = []
+    ordering_note: str | None = None
     evidence: list[Evidence] = []
 
 
@@ -100,12 +101,13 @@ def get_recent_observations(
     # 用真正的 datetime 比較,不能直接比字串——真實資料混用 -04:00/-05:00 位移時
     # 字串排序會與實際時間相反(M2 審查發現,見 fhir_utils.datetime_sort_key)
     resources.sort(key=lambda r: datetime_sort_key(r.get("effectiveDateTime")), reverse=True)
+    note = ordering_note(r.get("effectiveDateTime") for r in resources)
     resources = resources[: params.limit]
 
     observations: list[ObservationSummary] = []
     evidence: list[Evidence] = []
     for obs in resources:
-        effective = obs.get("effectiveDateTime")
+        effective = date_text(obs.get("effectiveDateTime"))
         observations.append(
             ObservationSummary(
                 display=coding_text(obs.get("code")) or "(未知觀察項目)",
@@ -116,4 +118,6 @@ def get_recent_observations(
         )
         evidence.append(resource_evidence(obs, "effectiveDateTime", effective))
 
-    return GetRecentObservationsResult(ok=True, observations=observations, evidence=evidence)
+    return GetRecentObservationsResult(
+        ok=True, observations=observations, evidence=evidence, ordering_note=note
+    )
